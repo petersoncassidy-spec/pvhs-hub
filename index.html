@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>PVHS Hub</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="PVHS quick links">
+    <meta name="theme-color" content="#15243f">
+
+    <!-- Phone app: the PV icon, its name, and opening full screen without the address bar -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="PVHS Hub">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="pv-icon-192.png">
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Your Apps Script link lives in this file -->
+    <script src="hub-config.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+
+    <style>
+      :root {
+        --pv-navy: #15243f;
+        --pv-silver: #a0a5aa;
+        --pv-bg: #eaeff2;
+        --pv-line: #e0e4e8;
+        --pv-muted: #5f6873;
+      }
+      * { box-sizing: border-box; }
+      body {
+        font-family: 'Montserrat', sans-serif;
+        background-color: var(--pv-bg);
+        color: #333;
+        margin: 0;
+        padding: 40px 15px;
+        min-height: 100vh; /* keeps the page from showing up blank on some iPhones */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .app-container {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 10px 25px rgba(21, 36, 63, 0.15);
+        width: 100%;
+        max-width: 550px;
+        overflow: hidden;
+      }
+
+      /* ---------- Header ---------- */
+      .header {
+        background-color: var(--pv-navy);
+        padding: 30px 20px;
+        text-align: center;
+        color: white;
+        border-bottom: 5px solid var(--pv-silver);
+      }
+      .header-picture {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 80px;
+        margin-bottom: 15px;
+      }
+      .header-picture:empty { display: none; }
+      .header-picture img {
+        max-width: 100%;
+        max-height: 80px;
+        object-fit: contain;
+        filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.3));
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+      .header-picture img.loaded { opacity: 1; }
+      .header-picture .emoji { font-size: 56px; line-height: 1; }
+      .header h1 {
+        margin: 0;
+        font-weight: 700;
+        letter-spacing: 1px;
+        font-size: 24px;
+      }
+
+      /* ---------- Controls ---------- */
+      .content { padding: 30px; }
+      select, input[type="search"] {
+        width: 100%;
+        font-family: 'Montserrat', sans-serif;
+        font-size: 16px; /* 16px keeps iPhones from zooming in */
+        font-weight: 600;
+        color: var(--pv-navy);
+        border: 2px solid var(--pv-line);
+        border-radius: 8px;
+        background-color: #f8f9fa;
+        outline: none;
+        transition: all 0.3s ease;
+      }
+      select:focus, input[type="search"]:focus {
+        border-color: var(--pv-navy);
+        box-shadow: 0 0 0 3px rgba(21, 36, 63, 0.1);
+        background-color: #fff;
+      }
+      select {
+        padding: 14px 40px 14px 14px;
+        margin-bottom: 12px;
+        cursor: pointer;
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2315243f%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+        background-repeat: no-repeat;
+        background-position: right 15px top 50%;
+        background-size: 12px auto;
+      }
+      select:hover { background-color: #eef2f5; }
+      .search-wrap { position: relative; margin-bottom: 25px; }
+      .search-wrap .material-icons-round {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--pv-silver);
+        pointer-events: none;
+      }
+      input[type="search"] { padding: 14px 14px 14px 44px; }
+      input[type="search"]::placeholder { color: var(--pv-muted); font-weight: 400; }
+
+      /* ---------- Links ---------- */
+      .status { margin: 0 0 12px; font-size: 14px; color: var(--pv-muted); }
+      .status:empty { display: none; }
+      .link-list { display: flex; flex-direction: column; gap: 12px; }
+      .link-card {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 16px 20px;
+        background-color: white;
+        border: 1px solid var(--pv-line);
+        border-left: 5px solid var(--pv-silver);
+        border-radius: 8px;
+        text-decoration: none;
+        color: var(--pv-navy);
+        font-weight: 600;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.02);
+        transition: all 0.2s ease;
+      }
+      a.link-card:hover {
+        background-color: #f0f4f8;
+        border-left-color: var(--pv-navy);
+        transform: translateX(5px);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+      }
+      a.link-card:focus-visible { outline: 3px solid var(--pv-navy); outline-offset: 2px; }
+      .link-icon { flex-shrink: 0; color: var(--pv-silver); transition: color 0.2s ease; }
+      a.link-card:hover .link-icon { color: var(--pv-navy); }
+      .link-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+      .link-sub { font-size: 12px; font-weight: 400; color: var(--pv-muted); }
+
+      .link-card.is-disabled {
+        color: var(--pv-muted);
+        background-color: #f8f9fa;
+        border-left-color: var(--pv-line);
+        box-shadow: none;
+        cursor: default;
+      }
+      .tag {
+        margin-left: auto;
+        flex-shrink: 0;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: #e9edf1;
+        color: var(--pv-muted);
+      }
+
+      .message { text-align: center; color: var(--pv-muted); font-weight: 600; padding: 20px; }
+      .footer-note { padding: 0 30px 25px; text-align: center; font-size: 14px; color: var(--pv-muted); }
+      .footer-note:empty { display: none; }
+      .footer-note a { color: var(--pv-navy); font-weight: 600; }
+
+      .sr-only {
+        position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+        overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+      }
+
+      /* ---------- "Add to your phone" button + pop-up ---------- */
+      .install-row { padding: 0 30px 25px; text-align: center; }
+      .install-row[hidden] { display: none; }
+      .install-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font: 600 14px 'Montserrat', sans-serif;
+        color: var(--pv-navy);
+        background: #f0f4f8;
+        border: 1px solid var(--pv-line);
+        border-radius: 999px;
+        padding: 10px 18px;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+      }
+      .install-button:hover { background: #e4eaf0; }
+      .install-button:focus-visible,
+      .modal button:focus-visible { outline: 3px solid var(--pv-navy); outline-offset: 2px; }
+
+      .modal {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .modal[hidden] { display: none; }
+      .modal-backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgba(21, 36, 63, 0.6);
+        animation: fade-in 0.2s ease;
+      }
+      .modal-card {
+        position: relative;
+        width: 100%;
+        max-width: 420px;
+        max-height: 100%;
+        overflow-y: auto;
+        background: white;
+        border-radius: 16px;
+        padding: 28px 24px 24px;
+        box-shadow: 0 20px 40px rgba(21, 36, 63, 0.3);
+        animation: rise-in 0.25s ease;
+      }
+      .modal-card:focus { outline: none; }
+      .modal-close {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        border-radius: 50%;
+        background: none;
+        color: var(--pv-muted);
+        cursor: pointer;
+      }
+      .modal-close:hover { background: #f0f4f8; color: var(--pv-navy); }
+      .modal-badge {
+        display: flex;
+        width: 52px;
+        height: 52px;
+        margin: 0 auto 12px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 14px;
+        background: var(--pv-navy);
+        color: white;
+        font-size: 28px;
+      }
+      .modal h2 { margin: 0 0 6px; text-align: center; color: var(--pv-navy); font-size: 20px; }
+      .modal-lead { margin: 0 0 18px; text-align: center; color: var(--pv-muted); font-size: 14px; line-height: 1.45; }
+      .tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 18px; background: #eef2f5; border-radius: 10px; }
+      .tab {
+        flex: 1;
+        padding: 9px 6px;
+        border: 0;
+        border-radius: 8px;
+        background: none;
+        font: 600 14px 'Montserrat', sans-serif;
+        color: var(--pv-muted);
+        cursor: pointer;
+      }
+      .tab[aria-selected="true"] { background: white; color: var(--pv-navy); box-shadow: 0 1px 3px rgba(21, 36, 63, 0.15); }
+      .steps {
+        list-style: none;
+        counter-reset: step;
+        margin: 0 0 18px;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .steps[hidden] { display: none; }
+      .steps li {
+        counter-increment: step;
+        position: relative;
+        padding-left: 38px;
+        font-size: 15px;
+        line-height: 1.45;
+        color: #333;
+      }
+      .steps li::before {
+        content: counter(step);
+        position: absolute;
+        left: 0;
+        top: -1px;
+        width: 26px;
+        height: 26px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: var(--pv-navy);
+        color: white;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .steps b { color: var(--pv-navy); }
+      .steps .hint { display: block; margin-top: 2px; font-size: 13px; color: var(--pv-muted); }
+      .key-icon { font-size: 19px; vertical-align: -4px; color: var(--pv-navy); }
+      .modal-done {
+        width: 100%;
+        padding: 14px;
+        border: 0;
+        border-radius: 10px;
+        background: var(--pv-navy);
+        color: white;
+        font: 700 16px 'Montserrat', sans-serif;
+        cursor: pointer;
+      }
+      .modal-done:hover { background: #1f3358; }
+      .modal-alert {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        margin: 0 0 16px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #fff6e0;
+        border: 1px solid #f0d48a;
+        color: #4a3b10;
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .modal-alert[hidden] { display: none; }
+      .modal-alert .material-icons-round { font-size: 20px; color: #9a6b00; }
+      .retry-button {
+        margin-top: 12px;
+        padding: 10px 20px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--pv-navy);
+        color: white;
+        font: 600 14px 'Montserrat', sans-serif;
+        cursor: pointer;
+      }
+      @keyframes fade-in { from { opacity: 0; } }
+      @keyframes rise-in { from { opacity: 0; transform: translateY(16px); } }
+      @media (prefers-reduced-motion: reduce) {
+        .modal-backdrop, .modal-card { animation: none; }
+      }
+
+      @media (max-width: 480px) {
+        body { padding: 16px 10px; }
+        .header { padding: 24px 16px; }
+        .content { padding: 20px; }
+        .footer-note { padding: 0 20px 20px; }
+        .install-row { padding: 0 20px 22px; }
+        /* On phones the pop-up slides up from the bottom */
+        .modal { align-items: flex-end; padding: 0; }
+        .modal-card { max-width: none; max-height: 94%; border-radius: 18px 18px 0 0; padding: 20px 20px 24px; }
+        .modal-badge { width: 44px; height: 44px; margin-bottom: 8px; font-size: 24px; border-radius: 12px; }
+        .modal h2 { font-size: 18px; }
+        .modal-lead { margin-bottom: 14px; font-size: 13px; }
+        .tabs { margin-bottom: 14px; }
+        .steps { gap: 10px; margin-bottom: 14px; }
+        .steps li { font-size: 14px; }
+        .steps .hint { font-size: 12px; }
+      }
+      @media (max-width: 480px) and (max-height: 700px) {
+        .modal-badge { display: none; } /* small phones like the iPhone SE */
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-container">
+      <div class="header">
+        <!-- Filled from the Sheet: the picture above each category name -->
+        <div id="header-picture" class="header-picture"></div>
+        <h1>PVHS HUB</h1>
+      </div>
+
+      <div class="content">
+        <div id="loading" class="message">Loading PVHS Resources...</div>
+
+        <div id="controls" hidden>
+          <label for="category-select" class="sr-only">Choose a category</label>
+          <select id="category-select">
+            <option value="" disabled selected>Select a Category...</option>
+          </select>
+
+          <div class="search-wrap">
+            <span class="material-icons-round" aria-hidden="true">search</span>
+            <label for="search" class="sr-only">Search all links</label>
+            <input id="search" type="search" placeholder="Or search all links..." autocomplete="off">
+          </div>
+        </div>
+
+        <p id="offline-note" class="status" hidden>Couldn't reach the Sheet, so these are the links saved on this device.</p>
+        <p id="status" class="status" aria-live="polite"></p>
+        <div id="links-container" class="link-list"></div>
+      </div>
+
+      <div id="footer-note" class="footer-note"></div>
+
+      <div id="install-row" class="install-row" hidden>
+        <button type="button" id="install-open" class="install-button">
+          <span class="material-icons-round" aria-hidden="true">install_mobile</span>
+          Add PVHS Hub to your phone
+        </button>
+      </div>
+    </div>
+
+    <!-- "Add to your phone" pop-up -->
+    <div id="install-dialog" class="modal" hidden>
+      <div class="modal-backdrop" data-close></div>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="install-title" aria-describedby="install-lead" tabindex="-1">
+        <button type="button" class="modal-close" data-close aria-label="Close">
+          <span class="material-icons-round" aria-hidden="true">close</span>
+        </button>
+        <span class="material-icons-round modal-badge" aria-hidden="true">install_mobile</span>
+        <h2 id="install-title">Add PVHS Hub to your phone</h2>
+        <p id="install-lead" class="modal-lead">It opens from your home screen like an app: full screen, with no address bar or search bar.</p>
+
+        <!-- Shown on iPhones when the page is open somewhere other than Safari -->
+        <p id="safari-note" class="modal-alert" hidden>
+          <span class="material-icons-round" aria-hidden="true">info</span>
+          <span><span id="safari-note-text">This page is open inside another app.</span>
+            Open it in <b>Safari</b> first: choose <b>Open in Safari</b> from the menu, or copy the link into Safari.</span>
+        </p>
+
+        <div class="tabs" role="tablist" aria-label="Type of phone">
+          <button type="button" class="tab" role="tab" id="tab-ios" aria-controls="steps-ios" aria-selected="true">iPhone / iPad</button>
+          <button type="button" class="tab" role="tab" id="tab-android" aria-controls="steps-android" aria-selected="false" tabindex="-1">Android</button>
+        </div>
+
+        <ol id="steps-ios" class="steps" role="tabpanel" aria-labelledby="tab-ios">
+          <li>Open this page in <b>Safari</b>.</li>
+          <li>Tap <b>Share</b> <span class="material-icons-round key-icon" aria-hidden="true">ios_share</span>
+            <span class="hint">Don't see it? Tap <b>&bull;&bull;&bull;</b> first, then <b>Share</b>.</span></li>
+          <li>Scroll down and tap <b>Add to Home Screen</b> <span class="material-icons-round key-icon" aria-hidden="true">add_box</span>
+            <span class="hint">Not in the list? Tap <b>Edit Actions</b> at the bottom to add it.</span></li>
+          <li>If you see <b>Open as Web App</b>, make sure it's turned on.</li>
+          <li>Tap <b>Add</b>.</li>
+        </ol>
+
+        <ol id="steps-android" class="steps" role="tabpanel" aria-labelledby="tab-android" hidden>
+          <li>Open this page in <b>Chrome</b>.
+            <span class="hint">Using Samsung Internet? Tap the menu, then <b>Add page to</b> &rarr; <b>Home screen</b>.</span></li>
+          <li>Tap the menu <span class="material-icons-round key-icon" aria-hidden="true">more_vert</span> in the top-right corner.</li>
+          <li>Tap <b>Add to home screen</b>.</li>
+          <li>If Chrome asks, choose <b>Install</b> and confirm.
+            <span class="hint">"Create shortcut" opens with the address bar, so pick Install.</span></li>
+        </ol>
+
+        <p class="modal-lead">Then open it from your home screen.</p>
+        <button type="button" class="modal-done" data-close>Got it</button>
+      </div>
+    </div>
+
+    <script>
+      let hub = { categories: [], defaultPicture: null, footer: [] };
+      let drivePictures = {}; // Drive file ID -> picture sent by the script
+
+      const select = document.getElementById('category-select');
+      const search = document.getElementById('search');
+      const list = document.getElementById('links-container');
+      const statusLine = document.getElementById('status');
+
+      select.addEventListener('change', function () {
+        search.value = '';
+        render();
+      });
+      search.addEventListener('input', render);
+
+      // ---------- Loading the links ----------
+      // The links come from the Apps Script data feed (the link in hub-config.js).
+      // A copy is saved on this device, so the hub opens instantly and still works offline.
+      const SAVED_DATA_KEY = 'pvhsHub:data';
+      const SAVED_PICTURES_KEY = 'pvhsHub:pictures';
+
+      function feedLink() {
+        return String(window.HUB_DATA_URL || '').trim()
+          // District-style links (.../a/macros/district.org/s/...) send people to a sign-in page.
+          .replace(/\/a\/macros\/[^\/]+\/s\//, '/macros/s/');
+      }
+
+      function isSetUp() {
+        return /^https:\/\/script\.google\.com\/.+\/exec$/.test(feedLink());
+      }
+
+      function fetchFeed(what) {
+        return fetch(feedLink() + '?api=' + what, { credentials: 'omit', cache: 'no-store' })
+          .then(function (response) {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.json(); // a Google error or sign-in page isn't JSON, so it fails here
+          })
+          .then(function (body) {
+            if (body && body.error) throw new Error(body.error);
+            return body;
+          });
+      }
+
+      // Tries a couple of times before giving up (the script can be slow to wake up).
+      function fetchWithRetry(what, tries) {
+        return fetchFeed(what).catch(function (error) {
+          if (tries <= 1) throw error;
+          return new Promise(function (wait) { setTimeout(wait, 1500); })
+            .then(function () { return fetchWithRetry(what, tries - 1); });
+        });
+      }
+
+      function readSaved(key) {
+        try { return localStorage.getItem(key); } catch (err) { return null; }
+      }
+      function save(key, text) {
+        try { localStorage.setItem(key, text); } catch (err) { /* storage full or blocked */ }
+      }
+
+      function loadHub() {
+        if (!isSetUp()) {
+          showLoadError('Setup needed: paste the Apps Script web app link into hub-config.js.', false);
+          return;
+        }
+        // 1. Show the copy saved on this device right away.
+        const savedText = readSaved(SAVED_DATA_KEY);
+        if (savedText) {
+          try {
+            drivePictures = JSON.parse(readSaved(SAVED_PICTURES_KEY) || '{}');
+            showHub(JSON.parse(savedText));
+          } catch (err) {
+            console.error(err);
+          }
+        }
+        // 2. Get the latest links from the Sheet.
+        fetchWithRetry('hub', 2)
+          .then(function (fresh) {
+            setOfflineNote(false);
+            const freshText = JSON.stringify(fresh);
+            if (freshText !== savedText) showHub(fresh);
+            save(SAVED_DATA_KEY, freshText);
+            loadDrivePictures();
+          })
+          .catch(function (error) {
+            console.error(error);
+            if (savedText) {
+              setOfflineNote(true);
+              usePicturesWeHave();
+            } else {
+              showLoadError("Couldn't load the links.", true);
+            }
+          });
+      }
+
+      function showLoadError(message, canRetry) {
+        document.getElementById('controls').hidden = true;
+        const box = document.getElementById('loading');
+        box.hidden = false;
+        box.textContent = message;
+        if (!canRetry) return;
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'retry-button';
+        retry.textContent = 'Try again';
+        retry.addEventListener('click', function () {
+          box.textContent = 'Loading PVHS Resources...';
+          loadHub();
+        });
+        box.appendChild(document.createElement('br'));
+        box.appendChild(retry);
+      }
+
+      function setOfflineNote(show) {
+        document.getElementById('offline-note').hidden = !show;
+      }
+
+      function showHub(data) {
+        // Keep the same category open when the links refresh.
+        const open = select.value === '' ? null : (hub.categories[Number(select.value)] || {}).name;
+        hub = data;
+        document.getElementById('loading').hidden = true;
+        document.getElementById('controls').hidden = false;
+
+        while (select.options.length > 1) select.remove(1);
+        hub.categories.forEach(function (category, index) {
+          const option = document.createElement('option');
+          option.value = String(index);
+          option.textContent = category.name;
+          select.appendChild(option);
+
+          // Load web-link pictures now so switching categories is instant.
+          const p = category.picture;
+          if (p && p.url && !p.drive) {
+            const preload = new Image();
+            preload.referrerPolicy = 'no-referrer';
+            preload.src = p.url;
+          }
+        });
+        if (open) {
+          const match = hub.categories.map(function (c) { return c.name; }).indexOf(open);
+          select.value = match === -1 ? '' : String(match);
+        }
+
+        showFooter(hub.footer);
+        applyDrivePictures(false);
+        render();
+      }
+
+      // ---------- Google Drive pictures ----------
+      // The script sends Drive pictures itself, so they show in every browser
+      // (including Safari and home-screen apps) no matter how the files are shared.
+      function allPictures() {
+        return hub.categories.map(function (c) { return c.picture; })
+          .concat([hub.defaultPicture])
+          .filter(function (p) { return p && p.drive; });
+      }
+
+      function loadDrivePictures() {
+        if (!allPictures().length) return;
+        fetchWithRetry('pictures', 2)
+          .then(function (pictures) {
+            drivePictures = pictures || {};
+            save(SAVED_PICTURES_KEY, JSON.stringify(drivePictures));
+            applyDrivePictures(true);
+            showPicture(currentPicture, currentAlt); // update the picture on screen now
+          })
+          .catch(function (error) {
+            console.error(error);
+            usePicturesWeHave();
+          });
+      }
+
+      // final = true: stop waiting; pictures the script didn't send use the direct Drive link.
+      function applyDrivePictures(final) {
+        allPictures().forEach(function (p) {
+          if (drivePictures[p.drive]) {
+            p.url = drivePictures[p.drive];
+            p.fallback = null;
+            p.ready = true;
+          } else if (final) {
+            p.ready = true;
+          }
+        });
+      }
+
+      function usePicturesWeHave() {
+        applyDrivePictures(true);
+        showPicture(currentPicture, currentAlt);
+      }
+
+      function render() {
+        const query = search.value.trim().toLowerCase();
+        list.innerHTML = '';
+        statusLine.textContent = '';
+
+        // Searching: show matches from every category.
+        if (query) {
+          showPicture(hub.defaultPicture, '');
+          const matches = [];
+          hub.categories.forEach(function (category) {
+            category.links.forEach(function (link) {
+              if (link.title.toLowerCase().indexOf(query) !== -1) {
+                matches.push({ link: link, category: category.name });
+              }
+            });
+          });
+          statusLine.textContent = matches.length
+            ? matches.length + (matches.length === 1 ? ' link found' : ' links found')
+            : 'No links match "' + search.value.trim() + '".';
+          matches.forEach(function (m) { list.appendChild(makeCard(m.link, m.category, true)); });
+          return;
+        }
+
+        // Browsing: show the chosen category.
+        if (select.value === '') {
+          showPicture(hub.defaultPicture, '');
+          return;
+        }
+        const category = hub.categories[Number(select.value)];
+        showPicture(category.picture || hub.defaultPicture, category.name);
+        if (!category.links.length) {
+          statusLine.textContent = 'No links in this category yet.';
+          return;
+        }
+        category.links.forEach(function (link) { list.appendChild(makeCard(link, category.name, false)); });
+      }
+
+      function makeCard(link, categoryName, showCategory) {
+        const hasUrl = isUsableUrl(link.url);
+        const card = document.createElement(hasUrl ? 'a' : 'div');
+        card.className = 'link-card' + (hasUrl ? '' : ' is-disabled');
+        if (hasUrl) setLink(card, link.url);
+
+        const icon = document.createElement('span');
+        icon.className = 'material-icons-round link-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = getIcon(link.title, categoryName);
+
+        const text = document.createElement('span');
+        text.className = 'link-text';
+        const title = document.createElement('span');
+        title.textContent = link.title;
+        text.appendChild(title);
+        if (showCategory) {
+          const sub = document.createElement('span');
+          sub.className = 'link-sub';
+          sub.textContent = categoryName;
+          text.appendChild(sub);
+        }
+
+        card.appendChild(icon);
+        card.appendChild(text);
+
+        if (!hasUrl) {
+          const tag = document.createElement('span');
+          tag.className = 'tag';
+          tag.textContent = 'Coming soon';
+          card.appendChild(tag);
+        }
+        return card;
+      }
+
+      let currentPicture = null;
+      let currentAlt = '';
+
+      function showPicture(picture, altText) {
+        currentPicture = picture;
+        currentAlt = altText;
+        const box = document.getElementById('header-picture');
+        const waiting = picture && picture.drive && !picture.ready;
+        const key = !picture ? ''
+          : picture.drive ? 'drive:' + picture.drive + (waiting ? ':waiting' : ':' + picture.url.length)
+          : (picture.url || picture.text || '');
+        if (box.dataset.key === key) return; // same picture already showing
+        box.dataset.key = key;
+        box.innerHTML = '';
+        if (!picture || waiting) return; // Drive pictures appear as soon as they arrive
+
+        if (picture.url) {
+          const img = document.createElement('img');
+          img.alt = altText || '';
+          img.referrerPolicy = 'no-referrer'; // some image hosts block pictures shown on other sites
+          img.onload = function () { img.classList.add('loaded'); };
+          img.onerror = function () {
+            // Google Drive pictures have a second address to try; otherwise hide the broken picture.
+            if (picture.fallback && img.src !== picture.fallback) {
+              img.src = picture.fallback;
+            } else {
+              img.remove();
+            }
+          };
+          img.src = picture.url;
+          box.appendChild(img);
+        } else if (picture.text) {
+          const emoji = document.createElement('span');
+          emoji.className = 'emoji';
+          emoji.setAttribute('aria-hidden', 'true');
+          emoji.textContent = picture.text;
+          box.appendChild(emoji);
+        }
+      }
+
+      function showFooter(items) {
+        const footer = document.getElementById('footer-note');
+        footer.textContent = '';
+        (items || []).forEach(function (item, i) {
+          if (i) footer.appendChild(document.createTextNode(' \u00B7 '));
+          if (isUsableUrl(item.url)) {
+            const a = document.createElement('a');
+            setLink(a, item.url);
+            a.textContent = item.title;
+            footer.appendChild(a);
+          } else {
+            footer.appendChild(document.createTextNode(item.title));
+          }
+        });
+      }
+
+      function isUsableUrl(url) {
+        return /^(https?:|mailto:|tel:)/i.test(url || '');
+      }
+
+      function setLink(el, url) {
+        el.href = url;
+        if (/^https?:/i.test(url)) {
+          el.target = '_blank';
+          el.rel = 'noopener noreferrer';
+        }
+      }
+
+      // ---------- "Add to your phone" pop-up ----------
+      const INSTALL_TIP_KEY = 'pvhsHubInstallTipSeen';
+      const installDialog = document.getElementById('install-dialog');
+      const installCard = installDialog.querySelector('.modal-card');
+      let focusBeforeDialog = null;
+
+      // True when opened from the home-screen icon (no address bar).
+      function isOpenedFromHomeScreen() {
+        try {
+          return window.navigator.standalone === true ||
+            ['standalone', 'fullscreen', 'minimal-ui'].some(function (mode) {
+              return window.matchMedia('(display-mode: ' + mode + ')').matches;
+            });
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function phoneType() {
+        const ua = navigator.userAgent || '';
+        if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+        if (/Android/i.test(ua)) return 'android';
+        return ''; // computer
+      }
+
+      // On an iPhone, the browser the page is open in: '' for Safari.
+      function iPhoneBrowser() {
+        const ua = navigator.userAgent || '';
+        if (/CriOS/i.test(ua)) return 'Chrome';
+        if (/FxiOS/i.test(ua)) return 'Firefox';
+        if (/EdgiOS/i.test(ua)) return 'Edge';
+        if (/GSA\//i.test(ua)) return 'the Google app';
+        if (!/Safari\//i.test(ua) || /FBAN|FBAV|Instagram|OPiOS|DuckDuckGo/i.test(ua)) return 'another app';
+        return '';
+      }
+
+      // Remembers that someone closed the pop-up, so it only pops up once per phone.
+      function rememberTipSeen() {
+        try { localStorage.setItem(INSTALL_TIP_KEY, '1'); } catch (err) { /* storage blocked */ }
+      }
+      function tipAlreadySeen() {
+        try { return localStorage.getItem(INSTALL_TIP_KEY) === '1'; } catch (err) { return false; }
+      }
+
+      function setUpInstallTip() {
+        if (isOpenedFromHomeScreen()) return; // already on the home screen: no button, no pop-up
+        document.getElementById('install-row').hidden = false;
+
+        // Pop up once on phones, unless the person has already started using the page.
+        if (phoneType() && !tipAlreadySeen()) {
+          setTimeout(function () {
+            const busy = document.activeElement === select || document.activeElement === search;
+            if (!busy && select.value === '') openInstallDialog();
+          }, 700);
+        }
+      }
+
+      function showInstallTab(type) {
+        ['ios', 'android'].forEach(function (t) {
+          const on = t === type;
+          const tab = document.getElementById('tab-' + t);
+          tab.setAttribute('aria-selected', String(on));
+          tab.tabIndex = on ? 0 : -1;
+          document.getElementById('steps-' + t).hidden = !on;
+        });
+      }
+
+      function openInstallDialog() {
+        focusBeforeDialog = document.activeElement;
+        showInstallTab(phoneType() || 'ios');
+
+        // iPhones: Add to Home Screen works best from Safari, so say so when it's open elsewhere.
+        const browser = phoneType() === 'ios' ? iPhoneBrowser() : '';
+        document.getElementById('safari-note').hidden = !browser;
+        if (browser) {
+          document.getElementById('safari-note-text').textContent = browser === 'another app'
+            ? 'This page is open inside another app.'
+            : 'This page is open in ' + browser + '.';
+        }
+        installDialog.hidden = false;
+        document.body.style.overflow = 'hidden';
+        installCard.scrollTop = 0;
+        installCard.focus();
+      }
+
+      function closeInstallDialog() {
+        if (installDialog.hidden) return;
+        installDialog.hidden = true;
+        document.body.style.overflow = '';
+        rememberTipSeen();
+        if (focusBeforeDialog && focusBeforeDialog.focus) focusBeforeDialog.focus();
+      }
+
+      document.getElementById('install-open').addEventListener('click', openInstallDialog);
+      installDialog.addEventListener('click', function (e) {
+        if (e.target.closest('[data-close]')) closeInstallDialog();
+      });
+      ['ios', 'android'].forEach(function (t) {
+        document.getElementById('tab-' + t).addEventListener('click', function () { showInstallTab(t); });
+      });
+      document.addEventListener('keydown', function (e) {
+        if (installDialog.hidden) return;
+        if (e.key === 'Escape') {
+          closeInstallDialog();
+        } else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target.classList.contains('tab')) {
+          const next = e.target.id === 'tab-ios' ? 'android' : 'ios';
+          showInstallTab(next);
+          document.getElementById('tab-' + next).focus();
+        } else if (e.key === 'Tab') {
+          // Keep keyboard focus inside the pop-up.
+          const items = Array.prototype.filter.call(
+            installCard.querySelectorAll('button'),
+            function (b) { return b.tabIndex !== -1; }
+          );
+          const first = items[0];
+          const last = items[items.length - 1];
+          if (e.shiftKey && (document.activeElement === first || document.activeElement === installCard)) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      });
+
+      // Icon by keyword: checks the link title first, then the category name.
+      // Icon names come from fonts.google.com/icons — add your own rules here.
+      const ICON_RULES = [
+        [/proctor|nwea|isasp|\btesting\b/i, 'quiz'],
+        [/calendar|schedule|glance/i, 'calendar_month'],
+        [/\bforms?\b|request|referral|sign out|\bsheet\b|application/i, 'assignment'],
+        [/phone list/i, 'call'],
+        [/lunch|food|snack/i, 'restaurant'],
+        [/tech|computer|wireless|projecting|display|printer|papercut|frevvo/i, 'computer'],
+        [/staff|teacher|aides?\b|members|contacts/i, 'groups'],
+        [/handbook|polic|expectations|procedures|contract|integrity/i, 'menu_book'],
+        [/alice|safety|supervision/i, 'shield'],
+        [/\bmaps?\b|navigation|storm|fire|drill/i, 'map'],
+        [/grade|infinite campus/i, 'grading'],
+        [/librar|ebook|destiny|database/i, 'local_library'],
+        [/logo|image|poster|letterhead/i, 'image'],
+        [/athletic|sport|club/i, 'sports'],
+        [/health|nurse/i, 'health_and_safety'],
+        [/counsel|support/i, 'support_agent'],
+        [/vision|\bplan\b|mtss/i, 'flag'],
+        [/folder/i, 'folder'],
+        [/website|\bhub\b|\bsite\b/i, 'public'],
+        [/mail/i, 'mail'],
+        [/pvhs|school/i, 'school']
+      ];
+
+      function getIcon(title, categoryName) {
+        const sources = [title, categoryName || ''];
+        for (let s = 0; s < sources.length; s++) {
+          for (let i = 0; i < ICON_RULES.length; i++) {
+            if (ICON_RULES[i][0].test(sources[s])) return ICON_RULES[i][1];
+          }
+        }
+        return 'launch';
+      }
+
+      // Start: load the links, and show the phone message without waiting for them.
+      loadHub();
+      setUpInstallTip();
+    </script>
+  </body>
+</html>
