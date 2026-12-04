@@ -6,4 +6,4 @@
 //
 // Example: window.HUB_DATA_URL = 'https://script.google.com/macros/s/AKfycb...xyz/exec';
 
-window.HUB_DATA_URL = 'PASTE_YOUR_WEB_APP_LINK_HERE';
+window.HUB_DATA_URL = 'https://script.google.com/macros/s/AKfycbxMnyFhkaItwx4ykXgwgtwoFnY5td8-9hkOkjFHX9_D-bEZw6ibTyV_qrg8cHO43Bz6/exec';
